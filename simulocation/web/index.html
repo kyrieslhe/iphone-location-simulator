@@ -38,14 +38,13 @@
     <section class="map-panel" aria-label="交互地图" data-enter>
       <div id="map" role="region" aria-label="地图。方向键移动地图，可使用中心点按钮选取位置。"></div>
       <div class="map-top">
-        <div class="segmented map-style" role="group" aria-label="底图">
-          <button type="button" id="globe" aria-pressed="true"><i data-icon="globe"></i> 3D 地球</button>
-          <button type="button" id="streets" aria-pressed="false"><i data-icon="map"></i> 街道</button>
-        </div>
         <button type="button" class="map-button" id="coordinates-open" title="前往坐标"><i data-icon="crosshair"></i><span>前往坐标</span></button>
       </div>
 
-      <div id="map-error" class="map-message" role="status" hidden></div>
+      <div class="map-message">
+        <span id="map-error" role="status" hidden></span>
+        <button type="button" id="map-retry" class="secondary" hidden>重试</button>
+      </div>
       <div class="map-tools" role="group" aria-label="地图控制">
         <button type="button" class="icon-button" id="locate" aria-label="查看目标或路线" title="查看目标或路线"><i data-icon="locate"></i></button>
         <div class="zoom-buttons">
@@ -56,7 +55,7 @@
       <div class="map-bottom">
         <div class="map-readout">
           <i data-icon="crosshair"></i>
-          <span id="center-coordinates">24.0000° N &nbsp; 110.0000° E</span>
+          <span id="center-coordinates">22.2793° N &nbsp; 114.1628° E</span>
         </div>
         <div id="map-scale"></div>
       </div>
@@ -147,7 +146,7 @@
 
   <footer class="bottom">
     <div><span id="connection-dot" class="status-dot online"></span><span id="connection-label">本地工作台</span></div>
-    <span>Simulocation 2.0</span>
+    <span>Simulocation 2.0.1</span>
   </footer>
 
   <dialog id="device-dialog">

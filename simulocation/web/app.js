@@ -116,7 +116,7 @@ function renderSession() {
   disabled(["point-mode", "route-mode", "track", "speed", "speed-range", "loop", "waypoints", "import-gpx",
     "preview-target", "device-target", "coordinates-open"], locked);
   disabled(["draw", "center-point", "append-center"], locked || !workspaceMap);
-  disabled(["locate", "zoom-in", "zoom-out", "globe", "streets"], !workspaceMap);
+  disabled(["locate", "zoom-in", "zoom-out"], !workspaceMap);
   $("undo").disabled = locked || !state.history.length;
   $("clear-route").disabled = locked || !state.points.length;
   $("export-gpx").disabled = state.points.length < 2 || state.draft.length > 0;
@@ -274,15 +274,9 @@ function openDevices() {
   refreshDevices();
 }
 
-async function setScene(scene) {
-  if (!workspaceMap) return;
-  await workspaceMap.switchScene(scene);
-  pressed("globe", workspaceMap.scene === "globe");
-  pressed("streets", workspaceMap.scene === "streets");
-}
-
 try {
   workspaceMap = new WorkspaceMap({
+    center: INITIAL_POINT,
     onPoint(point) {
       if (busy()) return;
       if (state.mode === "point") setPoint(point);
@@ -293,25 +287,19 @@ try {
       if (finished && points.length) addPoints(points);
       else renderEditor();
     },
-    onStatus: value => message("map-error", value),
+    onStatus(value, retry = false) {
+      message("map-error", value);
+      $("map-retry").hidden = !retry;
+    },
   });
+  workspaceMap.loadStreetStyle();
 } catch (error) {
   console.warn("Map initialization failed", error);
   message("map-error", "地图需要启用 WebGL。你仍可通过坐标或 GPX 设置位置。");
-  document.querySelector(".map-panel").classList.add("map-unavailable");
 }
 
 $("point-mode").onclick = () => { state.mode = "point"; renderEditor(); };
-$("route-mode").onclick = () => {
-  state.mode = "route";
-  if (workspaceMap?.map.getZoom() < 5) {
-    workspaceMap.focusPoint(state.point, 13);
-    setScene("streets").then(() => {
-      if (state.mode === "route" && !state.points.length && !busy()) workspaceMap.focusPoint(state.point, 13);
-    });
-  }
-  renderEditor();
-};
+$("route-mode").onclick = () => { state.mode = "route"; renderEditor(); };
 $("waypoints").onclick = () => { state.tool = "waypoints"; renderEditor(); };
 $("draw").onclick = () => { state.tool = "draw"; renderEditor(); };
 $("center-point").onclick = () => { if (workspaceMap) setPoint(workspaceMap.center()); };
@@ -320,12 +308,11 @@ $("clear-route").onclick = () => setPoints([]);
 $("undo").onclick = () => { state.points = state.history.pop() || []; renderEditor(); };
 $("locate").onclick = () => {
   if (state.mode === "route" && state.points.length) workspaceMap?.focusRoute(state.points);
-  else workspaceMap?.focusPoint(state.point, workspaceMap.scene === "globe" ? 3.5 : 15);
+  else workspaceMap?.focusPoint(state.point, 15);
 };
 $("zoom-in").onclick = () => workspaceMap?.zoom(1);
 $("zoom-out").onclick = () => workspaceMap?.zoom(-1);
-$("globe").onclick = () => setScene("globe");
-$("streets").onclick = () => setScene("streets");
+$("map-retry").onclick = () => workspaceMap?.loadStreetStyle();
 
 $("speed").oninput = () => {
   if ($("speed").validity.valid) $("speed-range").value = String(Math.min(40, $("speed").valueAsNumber));
@@ -370,12 +357,11 @@ $("coordinates-form").onsubmit = event => {
   $("coordinates-dialog").close();
 };
 
-$("track").onclick = async () => {
+$("track").onclick = () => {
   const center = workspaceMap && workspaceMap.map.getZoom() >= 10 ? workspaceMap.center() : state.point;
   const points = trackAt(center);
   setPoints(points);
-  await setScene("streets");
-  if (state.points === points) workspaceMap?.focusRoute(points);
+  workspaceMap?.focusRoute(points);
 };
 $("import-gpx").onclick = () => $("gpx-file").click();
 $("gpx-file").onchange = async () => {

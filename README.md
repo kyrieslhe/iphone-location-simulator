@@ -1,10 +1,10 @@
 # Simulocation
 
-在 3D 地球或街道地图上选点、绘线，并通过 USB 为 iPhone 或 iPad 模拟位置。在电脑上启动本地网页即可操作，也可以先用地图预览。
+在清晰的街道地图上选点、绘线，并通过 USB 为 iPhone 或 iPad 模拟位置。在电脑上启动本地网页即可操作，也可以先用地图预览。
 
 *Map-based location simulation for a USB-connected iPhone or iPad. The same local browser interface runs on macOS, Windows, and Linux.*
 
-![Simulocation 的 3D 地球工作台](docs/workbench.webp)
+![Simulocation 的 街道地图工作台](docs/workbench.webp)
 
 ## 安装
 
@@ -14,7 +14,7 @@
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install https://github.com/kyrieslhe/iphone-location-simulator/releases/download/v2.0.0/simulocation-2.0.0-py3-none-any.whl
+.venv/bin/python -m pip install https://github.com/kyrieslhe/iphone-location-simulator/releases/download/v2.0.1/simulocation-2.0.1-py3-none-any.whl
 .venv/bin/simulocation
 ```
 
@@ -22,7 +22,7 @@ python3 -m venv .venv
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install https://github.com/kyrieslhe/iphone-location-simulator/releases/download/v2.0.0/simulocation-2.0.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install https://github.com/kyrieslhe/iphone-location-simulator/releases/download/v2.0.1/simulocation-2.0.1-py3-none-any.whl
 .\.venv\Scripts\simulocation.exe
 ```
 
@@ -30,7 +30,7 @@ py -3.12 -m venv .venv
 
 ## 用法
 
-- **定点**：点击地球或街道地图，切换到「USB 设备」，选好设备后点击「模拟定点」。
+- **定点**：点击街道地图，切换到「USB 设备」，选好设备后点击「模拟定点」。
 - **路线**：用「逐点」点击添加航点，或打开「手绘」后在地图上按住拖动。用地图的缩放和定位按钮调整视野。路线按航点顺序播放。
 - **跑圈**：将地图移动到想放置跑道的位置，点击「400 米跑道」。预设会在当前街区生成一个约 400 米的标准跑道形状，可用来预览匀速跑圈或测试定位。它按地图中心生成。
 - **配速**：用步行、跑步、骑行或驾车预设，也可直接输入 0.5–200 km/h。开启「循环路线」后，终点会接回起点。单次播放到终点后会保持该位置。
@@ -67,9 +67,9 @@ GUI 的设备目标是 **iOS / iPadOS 17.4 或更新版本**。macOS、Windows�
 
 ## 数据和地图
 
-定位指令、航点和 GPX 处理都在本机完成。本地服务绑定到 `127.0.0.1`。3D 地球影像随安装包提供。街道模式会向 OpenFreeMap 请求当前可见区域的地图瓦片和字体。
+定位指令、航点和 GPX 处理都在本机完成。本地服务绑定到 `127.0.0.1`。两个模式共用 OpenFreeMap 街道底图，地图需要联网加载瓦片和字体。台湾地区的地图标注显示为「中国台湾」。
 
-地球影像来自 [NASA Blue Marble / GIBS](https://earthdata.nasa.gov/data/tools/gibs)。街道底图来自 [OpenFreeMap](https://openfreemap.org/)、[OpenMapTiles](https://openmaptiles.org/) 和 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。地图渲染使用 [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/)，所附版本为 5.24.1，第三方许可见 [MapLibre LICENSE](simulocation/web/vendor/LICENSE-maplibre.txt)。
+街道底图来自 [OpenFreeMap](https://openfreemap.org/)、[OpenMapTiles](https://openmaptiles.org/) 和 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。地图渲染使用 [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/)，所附版本为 5.24.1，第三方许可见 [MapLibre LICENSE](simulocation/web/vendor/LICENSE-maplibre.txt)。
 
 ## 从源码运行
 

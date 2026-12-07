@@ -1,52 +1,25 @@
 import {coordinates, displayPath, lineSegments, MAX_POINTS, wrap} from "./geo.js";
+import {streetStyle} from "./street-style.js";
 
 const EMPTY = {type: "FeatureCollection", features: []};
-const HOME = [110, 24];
 const STREET_STYLE = "https://tiles.openfreemap.org/styles/fiord";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const earth = {
-  version: 8,
-  projection: {type: "globe"},
-  sky: {
-    "sky-color": "#101f2d",
-    "horizon-color": "#507e98",
-    "fog-color": "#7398ab",
-    "sky-horizon-blend": .26,
-    "horizon-fog-blend": .42,
-    "fog-ground-blend": .64,
-    "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 1, .26, 5, 0],
-  },
-  sources: {
-    earth: {
-      type: "raster", minzoom: 0, maxzoom: 0, tileSize: 1024,
-      tiles: [new URL("./earth/blue-marble.webp", location.href).href],
-      attribution: '<a href="https://earthdata.nasa.gov/data/tools/gibs" target="_blank" rel="noopener">NASA Blue Marble / GIBS</a>',
-    },
-  },
-  layers: [
-    {id: "blue-marble", type: "raster", source: "earth", paint: {
-      "raster-fade-duration": 0, "raster-brightness-min": .035, "raster-brightness-max": .9,
-      "raster-saturation": -.15, "raster-contrast": .06,
-    }},
-  ],
-};
+const STARTING_STYLE = {version: 8, sources: {}, layers: []};
 
 const lngLat = ([lat, lon]) => [lon, lat];
 const asPoint = ({lat, lng}) => [lat, wrap(lng)];
 const motion = () => ({duration: reducedMotion.matches ? 0 : 630});
-const globeZoom = () => innerWidth <= 700 ? .8 : 2;
 
 export class WorkspaceMap {
-  constructor({onPoint, onDraw, onStatus}) {
+  constructor({center, onPoint, onDraw, onStatus}) {
     this.onPoint = onPoint;
     this.onDraw = onDraw;
     this.onStatus = onStatus;
-    this.scene = "globe";
     const {Map, ScaleControl, AttributionControl, setWorkerUrl} = globalThis.maplibregl;
     setWorkerUrl(new URL("./vendor/maplibre-gl-worker.js", location.href).href);
     this.map = new Map({
-      container: "map", style: earth, center: HOME, zoom: globeZoom(),
-      minZoom: .1, maxZoom: 20, attributionControl: false,
+      container: "map", style: STARTING_STYLE, center: lngLat(center), zoom: 13,
+      minZoom: 1, maxZoom: 20, attributionControl: false,
       renderWorldCopies: false, maxPitch: 62, dragRotate: false, touchPitch: false,
     });
     this.map.touchZoomRotate.disableRotation();
@@ -56,22 +29,15 @@ export class WorkspaceMap {
     document.querySelector("#map-scale").append(this.map.getContainer().querySelector(".maplibregl-ctrl-scale"));
     this.map.on("style.load", () => this.addLayers());
     this.map.on("error", () => {
-      if (this.scene === "streets") this.onStatus("部分街道数据未能载入。可换回 3D 地球，或稍后重试。");
-    });
-    this.map.on("sourcedata", event => {
-      if (this.scene === "streets" && event.sourceId === "openmaptiles" && event.isSourceLoaded) {
-        this.onStatus("");
-      }
+      if (!this.loadingStyle) this.onStatus("部分地图数据未能载入，稍后可重试。", true);
     });
     this.map.on("webglcontextlost", () => this.onStatus("地图图形连接已中断。可重载页面或使用坐标。"));
     this.map.on("webglcontextrestored", () => this.onStatus(""));
     this.map.on("move", () => {
       document.querySelector("#center-coordinates").textContent = coordinates(this.center());
     });
-    this.map.on("zoomend", () => this.updateScale());
-    this.updateScale();
     this.map.on("click", event => {
-      if (!this.drawing && this.surface(event.point)) this.onPoint(asPoint(event.lngLat));
+      if (!this.drawing) this.onPoint(asPoint(event.lngLat));
     });
     this.map.getCanvas().setAttribute("aria-label", "地图，可用方向键平移，使用中心点按钮选取位置");
     this.canvas = this.map.getCanvasContainer();
@@ -80,14 +46,6 @@ export class WorkspaceMap {
     this.canvas.addEventListener("pointerup", event => this.pointerEnd(event), true);
     this.canvas.addEventListener("pointercancel", event => this.pointerEnd(event, true), true);
     this.canvas.addEventListener("lostpointercapture", event => this.pointerEnd(event, true), true);
-  }
-
-  surface(pixel) {
-    return this.map.transform.isPointOnMapSurface(pixel);
-  }
-
-  updateScale() {
-    document.querySelector("#map-scale").hidden = this.scene === "globe" && this.map.getZoom() < 5;
   }
 
   center() {
@@ -112,7 +70,6 @@ export class WorkspaceMap {
   pointerDown(event) {
     if (!this.drawing || this.stroke || !event.isPrimary || event.button !== 0) return;
     const pixel = this.pixel(event);
-    if (!this.surface(pixel)) return;
     this.stroke = {id: event.pointerId, pixels: [pixel], points: [asPoint(this.map.unproject(pixel))]};
     this.canvas.setPointerCapture(event.pointerId);
     this.onDraw(this.stroke.points, false);
@@ -140,53 +97,34 @@ export class WorkspaceMap {
   }
 
   pixel(event) {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = this.map.getCanvas().getBoundingClientRect();
     return new maplibregl.Point(event.clientX - rect.left, event.clientY - rect.top);
   }
 
   collectPoint(event, threshold = 5) {
     const pixel = this.pixel(event);
+    const canvas = this.map.getCanvas();
     const {pixels, points} = this.stroke;
-    if (points.length >= MAX_POINTS || Math.hypot(pixel.x - pixels.at(-1).x, pixel.y - pixels.at(-1).y) < threshold
-        || !this.surface(pixel)) return;
+    if (points.length >= MAX_POINTS
+        || Math.hypot(pixel.x - pixels.at(-1).x, pixel.y - pixels.at(-1).y) < threshold
+        || pixel.x < 0 || pixel.y < 0 || pixel.x > canvas.clientWidth || pixel.y > canvas.clientHeight) return;
     pixels.push(pixel);
     points.push(asPoint(this.map.unproject(pixel)));
   }
 
-  async switchScene(scene) {
-    this.sceneRequest?.abort();
-    if (this.scene === scene) {
-      this.onStatus("");
-      return;
-    }
-    const request = new AbortController();
-    this.sceneRequest = request;
-    const timeout = setTimeout(() => request.abort("timeout"), 8000);
+  async loadStreetStyle() {
+    if (this.loadingStyle) return;
+    this.loadingStyle = true;
+    this.onStatus("正在载入街道地图…");
     try {
-      let style = earth;
-      if (scene === "streets") {
-        this.onStatus("正在载入街道地图…");
-        const response = await fetch(STREET_STYLE, {signal: request.signal, cache: "force-cache"});
-        if (!response.ok) throw new Error("Map unavailable");
-        style = await response.json();
-        style.projection = {type: "mercator"};
-      }
-      if (request.signal.aborted) return;
-      this.scene = scene;
-      this.map.setStyle(style, {diff: false});
-      this.updateScale();
-      if (scene === "streets" && this.map.getZoom() < 3) {
-        this.map.easeTo({center: this.target ? lngLat(this.target.point) : this.map.getCenter(), zoom: 12, ...motion()});
-      } else if (scene === "globe" && this.map.getZoom() > 5) {
-        this.map.easeTo({zoom: globeZoom(), pitch: 0, ...motion()});
-      }
+      const response = await fetch(STREET_STYLE, {signal: AbortSignal.timeout(8000)});
+      if (!response.ok) throw new Error("Map unavailable");
+      this.map.setStyle(streetStyle(await response.json()), {diff: false});
       this.onStatus("");
     } catch {
-      if (!request.signal.aborted || request.signal.reason === "timeout") {
-        this.onStatus("街道底图暂不可用。请检查网络后重试。");
-      }
+      this.onStatus("街道地图暂不可用，请检查网络。", true);
     } finally {
-      clearTimeout(timeout);
+      this.loadingStyle = false;
     }
   }
 
@@ -229,10 +167,8 @@ export class WorkspaceMap {
     if (!point) {
       marker?.remove();
       delete this.markers[kind];
-      if (kind === "target") this.target = null;
       return;
     }
-    if (kind === "target") this.target = {point, label};
     if (!marker) {
       const element = document.createElement("div");
       element.className = `map-pin pin-${kind}`;
