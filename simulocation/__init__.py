@@ -1,0 +1,1 @@
+"""Simulocation desktop location simulator."""

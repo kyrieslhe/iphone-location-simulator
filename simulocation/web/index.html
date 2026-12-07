@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101921">
+  <meta name="description" content="在地图上选点、绘制路线，并通过 USB 模拟 iPhone 和 iPad 的位置。">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="session-token" content="__SESSION_TOKEN__">
+  <title>Simulocation · 定位工作台</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/maplibre-gl.js" defer></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#controls">跳转到模拟控制</a>
+  <header class="top">
+    <div class="brand">
+      <img src="mark.svg" width="36" height="36" alt="">
+      <span>Simulocation</span>
+      <span class="brand-divider"></span>
+      <span class="brand-detail">定位工作台</span>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="device-open" class="device-button">
+        <span class="status-dot" id="device-dot"></span>
+        <span id="device-summary">连接设备</span>
+        <i data-icon="chevron"></i>
+      </button>
+      <a class="icon-button repo-link" href="https://github.com/kyrieslhe/iphone-location-simulator" target="_blank" rel="noopener noreferrer" aria-label="GitHub 项目" title="GitHub 项目"><i data-icon="github"></i></a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="map-panel" aria-label="交互地图" data-enter>
+      <div id="map" role="region" aria-label="地图。方向键移动地图，可使用中心点按钮选取位置。"></div>
+      <div class="map-top">
+        <div class="segmented map-style" role="group" aria-label="底图">
+          <button type="button" id="globe" aria-pressed="true"><i data-icon="globe"></i> 3D 地球</button>
+          <button type="button" id="streets" aria-pressed="false"><i data-icon="map"></i> 街道</button>
+        </div>
+        <button type="button" class="map-button" id="coordinates-open" title="前往坐标"><i data-icon="crosshair"></i><span>前往坐标</span></button>
+      </div>
+
+      <div id="map-error" class="map-message" role="status" hidden></div>
+      <div class="map-tools" role="group" aria-label="地图控制">
+        <button type="button" class="icon-button" id="locate" aria-label="查看目标或路线" title="查看目标或路线"><i data-icon="locate"></i></button>
+        <div class="zoom-buttons">
+          <button type="button" class="icon-button" id="zoom-in" aria-label="放大" title="放大"><i data-icon="plus"></i></button>
+          <button type="button" class="icon-button" id="zoom-out" aria-label="缩小" title="缩小"><i data-icon="minus"></i></button>
+        </div>
+      </div>
+      <div class="map-bottom">
+        <div class="map-readout">
+          <i data-icon="crosshair"></i>
+          <span id="center-coordinates">24.0000° N &nbsp; 110.0000° E</span>
+        </div>
+        <div id="map-scale"></div>
+      </div>
+      <span id="map-center" class="center-cross" hidden aria-hidden="true"><i data-icon="crosshair"></i></span>
+    </section>
+
+    <aside class="controls" id="controls" tabindex="-1" aria-labelledby="page-title">
+      <div class="controls-header">
+        <h1 id="page-title">定位模拟</h1>
+        <div class="segmented mode-switch" role="group" aria-label="模拟模式">
+          <button type="button" id="point-mode" aria-pressed="true"><i data-icon="pin"></i> 定点</button>
+          <button type="button" id="route-mode" aria-pressed="false"><i data-icon="route"></i> 路线</button>
+        </div>
+      </div>
+
+      <section id="point-panel" class="settings" aria-labelledby="point-title">
+        <div class="section-head">
+          <h2 id="point-title">目标位置</h2>
+          <button type="button" class="quiet-button" id="center-point" title="以地图中心为目标"><i data-icon="crosshair"></i> 用中心点</button>
+        </div>
+        <div class="target">
+          <div class="target-icon"><i data-icon="pin"></i></div>
+          <div>
+            <p id="target-name">香港</p>
+            <p class="coordinates" id="target-coordinates">22.2793° N &nbsp; 114.1628° E</p>
+          </div>
+        </div>
+        <div class="map-hint"><i data-icon="pointer"></i><span>点击地图更换目标位置</span></div>
+      </section>
+
+      <section id="route-panel" class="settings" aria-labelledby="route-title" hidden>
+        <div class="section-head">
+          <h2 id="route-title">绘制路线</h2>
+          <button type="button" class="quiet-button" id="track"><i data-icon="track"></i>400 米跑道</button>
+        </div>
+        <div class="segmented edit-switch" role="group" aria-label="绘制工具">
+          <button type="button" id="waypoints" aria-pressed="true"><i data-icon="pin"></i> 逐点</button>
+          <button type="button" id="draw" aria-pressed="false"><i data-icon="pencil"></i> 手绘</button>
+        </div>
+        <div class="edit-actions" role="group" aria-label="编辑路线">
+          <button type="button" class="icon-button" id="append-center" aria-label="添加地图中心为航点" title="添加中心点"><i data-icon="crosshair"></i></button>
+          <button type="button" class="icon-button" id="undo" aria-label="撤销添加路线" title="撤销"><i data-icon="undo"></i></button>
+          <button type="button" class="icon-button" id="clear-route" aria-label="清空路线" title="清空路线"><i data-icon="trash"></i></button>
+          <span class="edit-divider"></span>
+          <button type="button" class="icon-button" id="import-gpx" aria-label="导入 GPX" title="导入 GPX"><i data-icon="upload"></i></button>
+          <button type="button" class="icon-button" id="export-gpx" aria-label="导出 GPX" title="导出 GPX"><i data-icon="download"></i></button>
+          <input type="file" id="gpx-file" accept=".gpx,application/gpx+xml" hidden>
+        </div>
+        <div class="map-hint"><i data-icon="pointer"></i><span id="route-hint">点击地图添加航点</span></div>
+        <div class="metrics" aria-label="路线统计">
+          <div><span>距离</span><strong id="total-distance">0 m</strong></div>
+          <div><span>用时 / 圈</span><strong id="duration">—</strong></div>
+          <div><span>航点</span><strong id="point-count">0</strong></div>
+        </div>
+        <div class="section-head speed-head">
+          <label for="speed">移动速度</label>
+          <div class="speed-number"><input type="number" id="speed" min="0.5" max="200" step="0.1" value="10" required><span>km/h</span></div>
+        </div>
+        <label class="visually-hidden" for="speed-range">移动速度滑块</label>
+        <input type="range" id="speed-range" min="0.5" max="40" value="10" step="0.1">
+        <div class="speed-presets" role="group" aria-label="速度预设">
+          <button type="button" data-speed="5">步行</button>
+          <button type="button" data-speed="10">跑步</button>
+          <button type="button" data-speed="20">骑行</button>
+          <button type="button" data-speed="50">驾车</button>
+        </div>
+        <label class="loop-option" for="loop"><span><i data-icon="repeat"></i> 循环路线</span><input id="loop" type="checkbox" checked><span class="toggle" aria-hidden="true"></span></label>
+      </section>
+
+      <section class="playback" aria-labelledby="playback-title">
+        <h2 id="playback-title">模拟控制</h2>
+        <div class="segmented destination" role="group" aria-label="模拟输出">
+          <button type="button" id="preview-target" aria-pressed="true"><i data-icon="eye"></i> 地图预览</button>
+          <button type="button" id="device-target" aria-pressed="false"><i data-icon="phone"></i> USB 设备</button>
+        </div>
+        <div id="running" class="running" hidden>
+          <div class="progress-label"><span id="progress-status" role="status"></span><span id="progress-detail"></span></div>
+          <progress id="progress" aria-label="路线播放进度" value="0" max="1"></progress>
+        </div>
+        <div class="play-actions">
+          <button type="button" id="play" class="primary"><i data-icon="play"></i><span>预览定点</span></button>
+          <button type="button" id="stop" class="secondary" hidden><i data-icon="stop"></i><span>停止</span></button>
+        </div>
+        <p id="feedback" class="feedback" role="status" hidden></p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="bottom">
+    <div><span id="connection-dot" class="status-dot online"></span><span id="connection-label">本地工作台</span></div>
+    <span>Simulocation 2.0</span>
+  </footer>
+
+  <dialog id="device-dialog">
+    <div class="dialog-title"><h2>USB 设备</h2><button type="button" class="icon-button" data-close aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="device-list" class="device-list"></div>
+    <p class="feedback" id="device-feedback" role="status" hidden></p>
+    <p class="dialog-note">用数据线连接 iPhone 或 iPad，解锁并信任此电脑，然后开启开发者模式。</p>
+    <div class="dialog-actions">
+      <button type="button" class="secondary" id="refresh"><i data-icon="refresh"></i> 刷新</button>
+      <button type="button" class="secondary" id="reveal"><i data-icon="phone"></i> 显示开发者模式</button>
+      <button type="button" class="secondary" id="restore"><i data-icon="locate"></i> 恢复真实定位</button>
+    </div>
+  </dialog>
+
+  <dialog id="coordinates-dialog">
+    <div class="dialog-title"><h2>前往坐标</h2><button type="button" class="icon-button" data-close aria-label="关闭"><i data-icon="close"></i></button></div>
+    <form id="coordinates-form">
+      <div class="coordinate-fields">
+        <label>纬度<input id="latitude" type="number" min="-90" max="90" step="any" required></label>
+        <label>经度<input id="longitude" type="number" min="-180" max="180" step="any" required></label>
+      </div>
+      <button type="submit" class="primary"><i data-icon="crosshair"></i><span id="coordinate-action">设为目标</span></button>
+    </form>
+  </dialog>
+</body>
+</html>
