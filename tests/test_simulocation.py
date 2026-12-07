@@ -134,7 +134,7 @@ class LocalServerTests(unittest.TestCase):
             self.assertEqual(request("GET", "/api/session", Host="wrong.local", **token_header)[0], 403)
             self.assertEqual(request("GET", "/api/session", **token_header)[0], 200)
             self.assertIn(server.token.encode(), request("GET", "/")[1])
-            self.assertEqual(request("GET", "/earth/blue-marble.webp")[0], 200)
+            self.assertEqual(request("GET", "/street-style.js")[0], 200)
             self.assertEqual(request("GET", "/%2e%2e/route.py")[0], 404)
             header = {**token_header, "Content-Type": "application/json"}
             self.assertEqual(request("POST", "/api/start", Origin="https://example.org", **header)[0], 403)

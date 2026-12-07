@@ -64,16 +64,7 @@ a { color: inherit; }
 .map-panel {
   position: relative; min-height: 560px; min-width: 0; isolation: isolate; overflow: hidden;
   border: 1px solid #2a3e4c; border-radius: 16px;
-  background:
-    radial-gradient(circle at 11% 34%, #e2edf5 0 .6px, transparent 1.2px),
-    radial-gradient(circle at 73% 19%, #c8dbe9 0 .5px, transparent 1.3px),
-    radial-gradient(circle at 87% 71%, #c7dae4 0 .5px, transparent 1.3px),
-    radial-gradient(circle at 29% 88%, #b4cbdb 0 .5px, transparent 1.1px),
-    radial-gradient(circle at 18% 57%, #7f9fb5 0 .5px, transparent 1.1px),
-    radial-gradient(circle at 83% 38%, #a6bad0 0 .6px, transparent 1.3px),
-    radial-gradient(circle at 38% 15%, #7f9fb5 0 .6px, transparent 1.15px),
-    radial-gradient(circle at 58% 91%, #b4cbdb 0 .5px, transparent 1.2px),
-    radial-gradient(ellipse at 52% 51%, #183a4d, #0e1e2b 57%, #080f19 100%);
+  background: #162633;
   animation: enter .45s ease both;
 }
 @keyframes enter { from { opacity: .5; } to { opacity: 1; } }
@@ -81,9 +72,9 @@ a { color: inherit; }
 #map.is-drawing .maplibregl-canvas-container { touch-action: none; }
 #map.is-drawing .maplibregl-canvas-container, #map.is-drawing .maplibregl-canvas { cursor: crosshair; }
 #map .maplibregl-canvas:focus-visible { outline-offset: -3px; }
-.map-top { position: absolute; inset: 15px 15px auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
+.map-top { position: absolute; inset: 15px 15px auto; display: flex; align-items: flex-start; justify-content: flex-end; gap: 8px; pointer-events: none; }
 .map-top > *, .map-tools > * { pointer-events: auto; }
-.map-style, .map-button, .map-tools .icon-button, .map-readout { background-color: #121e29; }
+.map-button, .map-tools .icon-button, .map-readout { background-color: #121e29; }
 .map-top, .map-tools, .map-bottom, .map-message, .center-cross { z-index: 2; }
 .map-tools { position: absolute; right: 15px; bottom: 67px; display: grid; gap: 9px; }
 .map-tools .icon-button { border-radius: 8px; }
@@ -97,7 +88,8 @@ a { color: inherit; }
 #map .maplibregl-ctrl-attrib-button { background-color: #c9d5dd; }
 .center-cross { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; color: #f5ffffa8; filter: drop-shadow(0 0 2px #000); }
 .center-cross i { width: 27px; height: 27px; }
-.map-message { position: absolute; left: 50%; top: 88px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 30px); border: 1px solid var(--edge); border-radius: 8px; background: var(--inset); padding: 8px 12px; }
+.map-message { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 30px); border: 1px solid var(--edge); border-radius: 8px; background: var(--inset); padding: 7px 9px; display: flex; align-items: center; gap: 9px; }
+.map-message:has(#map-error[hidden]) { display: none; }
 .map-pin { display: flex; align-items: center; pointer-events: none; }
 .map-pin::before { content: ""; width: 11px; height: 11px; border: 2px solid #211e21; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px #f6ad8566; }
 .map-pin .pin-label { position: absolute; left: 21px; width: max-content; white-space: nowrap; color: #fff; background: #121f2b; border: 1px solid #587181; border-radius: 6px; font-size: .9rem; font-weight: 630; padding: 3px 9px; }
@@ -115,7 +107,6 @@ a { color: inherit; }
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 3px;
   border: 1px solid var(--edge); border-radius: 9px; background-color: var(--inset);
 }
-.map-style { grid-auto-columns: auto; }
 .segmented button {
   display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap;
   border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 6px; min-height: 44px; padding: 0 11px;
@@ -210,7 +201,6 @@ dialog::backdrop { background: #061017bb; }
   .workspace { padding-inline: 8px; }
   .repo-link { display: none; }
   .device-button { max-width: 148px; }
-  .map-top .segmented button { padding-inline: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
