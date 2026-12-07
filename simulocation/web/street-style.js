@@ -15,7 +15,9 @@ export function streetStyle(style) {
     if (layer.source === SOURCE && layer["source-layer"] === "place" && layer.type === "symbol") {
       excluded = ["all", REGION_CLASSES, TAIWAN];
     } else if (layer.source === SOURCE && layer["source-layer"] === "boundary" && layer.type === "line") {
-      excluded = ["all", ["==", ["get", "admin_level"], 2], TAIWAN_BOUNDARY];
+      // The street workspace uses land boundaries and coastlines.
+      excluded = ["any", ["==", ["get", "maritime"], 1],
+        ["all", ["==", ["get", "admin_level"], 2], TAIWAN_BOUNDARY]];
     }
     return excluded ? {...layer, filter: ["all", layer.filter ?? true, ["!", excluded]]} : layer;
   });
